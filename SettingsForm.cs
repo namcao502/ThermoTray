@@ -13,20 +13,30 @@ public class SettingsForm : Form
     private static readonly Color CMuted   = Color.FromArgb(110, 110, 110);
 
     // Fonts
-    private readonly Font _fTitle = new("Segoe UI", 11f, FontStyle.Bold);
-    private readonly Font _fBody  = new("Segoe UI", 8.5f);
+    private readonly Font _fTitle = AppFonts.Display(11f, FontStyle.Bold);
+    private readonly Font _fBody  = AppFonts.Text(8.5f);
 
     // State
     private readonly AppSettings _settings;
     private Color _cpuColor;
     private Color _gpuColor;
+    private Color _warningColor;
+    private Color _dangerColor;
+    private int _warningTemperatureC;
+    private int _dangerTemperatureC;
 
     // Settings tab
     private readonly Panel _cpuSwatch;
     private readonly Panel _gpuSwatch;
+    private readonly Panel _warningSwatch;
+    private readonly Panel _dangerSwatch;
+    private readonly NumericUpDown _warningTempInput;
+    private readonly NumericUpDown _dangerTempInput;
     private readonly CheckBox _startupCheck;
     private PictureBox _cpuPreview = null!;
     private PictureBox _gpuPreview = null!;
+    private PictureBox _warningPreview = null!;
+    private PictureBox _dangerPreview = null!;
 
     private readonly Panel _settingsPanel;
 
@@ -35,6 +45,10 @@ public class SettingsForm : Form
         _settings = settings;
         _cpuColor = settings.GetCpuColor();
         _gpuColor = settings.GetGpuColor();
+        _warningColor = settings.GetWarningColor();
+        _dangerColor = settings.GetDangerColor();
+        _warningTemperatureC = settings.GetWarningTemperatureC();
+        _dangerTemperatureC = settings.GetDangerTemperatureC();
 
         Text = "TempOverlay";
         Icon = AppIcon.Create();
@@ -42,7 +56,7 @@ public class SettingsForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(400, 483);
+        ClientSize = new Size(400, 579);
         BackColor = CBg;
         DoubleBuffered = true;
 
@@ -54,8 +68,15 @@ public class SettingsForm : Form
             titleLbl.Location = new Point((titleBar.Width - titleLbl.PreferredWidth) / 2,
                                           (titleBar.Height - titleLbl.PreferredHeight) / 2);
 
-        _settingsPanel = new Panel { Bounds = new Rectangle(0, 46, 400, 437), BackColor = CBg };
-        BuildSettings(out _cpuSwatch, out _gpuSwatch, out _startupCheck);
+        _settingsPanel = new Panel { Bounds = new Rectangle(0, 46, 400, 533), BackColor = CBg };
+        BuildSettings(
+            out _cpuSwatch,
+            out _gpuSwatch,
+            out _warningSwatch,
+            out _dangerSwatch,
+            out _warningTempInput,
+            out _dangerTempInput,
+            out _startupCheck);
 
         if (!_settings.StartWithWindows.HasValue)
         {
@@ -68,7 +89,14 @@ public class SettingsForm : Form
 
     // ── Settings panel ───────────────────────────────────────────────────────
 
-    private void BuildSettings(out Panel cpuSwatch, out Panel gpuSwatch, out CheckBox startupCheck)
+    private void BuildSettings(
+        out Panel cpuSwatch,
+        out Panel gpuSwatch,
+        out Panel warningSwatch,
+        out Panel dangerSwatch,
+        out NumericUpDown warningTempInput,
+        out NumericUpDown dangerTempInput,
+        out CheckBox startupCheck)
     {
         int y = 28;
 
@@ -81,6 +109,24 @@ public class SettingsForm : Form
                 e.Graphics.DrawRectangle(p, 0, 0, sw.Width - 1, sw.Height - 1);
             };
             return sw;
+        }
+
+        NumericUpDown TemperatureInput(int value, int top, int min, int max)
+        {
+            var input = new NumericUpDown
+            {
+                Location = new Point(140, top),
+                Size = new Size(80, 28),
+                Minimum = min,
+                Maximum = max,
+                Value = Math.Clamp(value, min, max),
+                DecimalPlaces = 0,
+                Increment = 1,
+                Font = _fBody,
+                ForeColor = CText,
+                BackColor = Color.FromArgb(40, 40, 40),
+            };
+            return input;
         }
 
         // CPU row
@@ -119,6 +165,62 @@ public class SettingsForm : Form
 
         _settingsPanel.Controls.Add(Divider(y)); y += 16;
 
+        _settingsPanel.Controls.Add(Lbl("Warning temp", _fBody, CMuted, new Point(24, y + 5)));
+        warningTempInput = TemperatureInput(_warningTemperatureC, y, 0, 149);
+        _settingsPanel.Controls.Add(warningTempInput);
+
+        y += 40;
+
+        _settingsPanel.Controls.Add(Lbl("Danger temp", _fBody, CMuted, new Point(24, y + 5)));
+        dangerTempInput = TemperatureInput(_dangerTemperatureC, y, _warningTemperatureC + 1, 150);
+        _settingsPanel.Controls.Add(dangerTempInput);
+
+        var warningTempRef = warningTempInput;
+        var dangerTempRef = dangerTempInput;
+        warningTempRef.ValueChanged += (_, _) =>
+        {
+            var minDanger = Math.Min(warningTempRef.Value + 1, dangerTempRef.Maximum);
+            dangerTempRef.Minimum = minDanger;
+            if (dangerTempRef.Value < minDanger)
+                dangerTempRef.Value = minDanger;
+        };
+
+        y += 48;
+
+        _settingsPanel.Controls.Add(Lbl("Warning color", _fBody, CMuted, new Point(24, y + 5)));
+        warningSwatch = Swatch(_warningColor, y);
+        var warningSwatchRef = warningSwatch;
+        var warningPick = Btn("Pick", new Rectangle(232, y, 64, 28));
+        _warningPreview = new PictureBox { Location = new Point(308, y + 6), Size = new Size(16, 16), SizeMode = PictureBoxSizeMode.StretchImage };
+        RefreshPreview(_warningPreview, _warningColor);
+        var warningPreviewRef = _warningPreview;
+        warningPick.Click += (_, _) =>
+        {
+            PickColor(ref _warningColor, warningSwatchRef);
+            RefreshPreview(warningPreviewRef, _warningColor);
+        };
+        _settingsPanel.Controls.AddRange([warningSwatch, warningPick, _warningPreview]);
+
+        y += 48;
+
+        _settingsPanel.Controls.Add(Lbl("Danger color", _fBody, CMuted, new Point(24, y + 5)));
+        dangerSwatch = Swatch(_dangerColor, y);
+        var dangerSwatchRef = dangerSwatch;
+        var dangerPick = Btn("Pick", new Rectangle(232, y, 64, 28));
+        _dangerPreview = new PictureBox { Location = new Point(308, y + 6), Size = new Size(16, 16), SizeMode = PictureBoxSizeMode.StretchImage };
+        RefreshPreview(_dangerPreview, _dangerColor);
+        var dangerPreviewRef = _dangerPreview;
+        dangerPick.Click += (_, _) =>
+        {
+            PickColor(ref _dangerColor, dangerSwatchRef);
+            RefreshPreview(dangerPreviewRef, _dangerColor);
+        };
+        _settingsPanel.Controls.AddRange([dangerSwatch, dangerPick, _dangerPreview]);
+
+        y += 48;
+
+        _settingsPanel.Controls.Add(Divider(y)); y += 16;
+
         startupCheck = new CheckBox
         {
             Text = "Start with Windows",
@@ -133,7 +235,7 @@ public class SettingsForm : Form
         var saveBtn = new Button
         {
             Text = "Save",
-            Bounds = new Rectangle(24, 390, 352, 36),
+            Bounds = new Rectangle(24, 486, 352, 36),
             FlatStyle = FlatStyle.Flat,
             Font = _fBody,
             ForeColor = Color.White,
@@ -193,6 +295,10 @@ public class SettingsForm : Form
     {
         _settings.CpuColor = ColorTranslator.ToHtml(_cpuColor);
         _settings.GpuColor = ColorTranslator.ToHtml(_gpuColor);
+        _settings.WarningColor = ColorTranslator.ToHtml(_warningColor);
+        _settings.DangerColor = ColorTranslator.ToHtml(_dangerColor);
+        _settings.WarningTemperatureC = (int)_warningTempInput.Value;
+        _settings.DangerTemperatureC = (int)_dangerTempInput.Value;
         _settings.StartWithWindows = _startupCheck.Checked;
         _settings.Save();
         SetStartup(_startupCheck.Checked);
@@ -212,6 +318,8 @@ public class SettingsForm : Form
             _fBody.Dispose();
             _cpuPreview?.Image?.Dispose();
             _gpuPreview?.Image?.Dispose();
+            _warningPreview?.Image?.Dispose();
+            _dangerPreview?.Image?.Dispose();
         }
         base.Dispose(disposing);
     }

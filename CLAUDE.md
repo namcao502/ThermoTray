@@ -9,7 +9,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 dotnet run --project TempOverlay.csproj
 
 # Build
-dotnet build TempOverlay.csproj
+dotnet build overlay.sln
+
+# Test
+dotnet test overlay.sln
 
 # Publish single-file exe
 dotnet publish TempOverlay.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
@@ -35,9 +38,11 @@ The app has a UAC manifest (`app.manifest`) requiring admin elevation - always r
 
 **TrayApp** (`Form1.cs`) extends `ApplicationContext` (no main window). Creates two `NotifyIcon` instances - one for CPU (blue), one for GPU (green). A 1-second timer calls `UpdateTray()` which reads sensors via LibreHardwareMonitor and redraws each icon using `DrawIcon()`. Sensor reading tries: package temp first, then any sensor on the hardware, then sub-hardware recursively. Double-click or right-click > Settings opens `SettingsForm`. Right-click > Exit calls `ExitApp()`.
 
-**SettingsForm** (`SettingsForm.cs`): dark-themed WinForms dialog for picking CPU/GPU colors (via `ColorDialog`) and toggling "Start with Windows" (via `schtasks`). Closing the form does NOT exit the app. Save persists to `AppSettings` and reloads colors on next `UpdateTray()` tick.
+**SettingsForm** (`SettingsForm.cs`): dark-themed WinForms dialog for picking CPU/GPU colors, warning/danger temperature colors, warning/danger thresholds, and toggling "Start with Windows" (via `schtasks`). Closing the form does NOT exit the app. Save persists to `AppSettings` and reloads render settings on next settings close.
 
-**AppSettings** (`AppSettings.cs`): serializes/deserializes CPU and GPU hex color strings to `%AppData%\TempOverlay\settings.json`. Provides `GetCpuColor()` / `GetGpuColor()` helpers that parse hex to `Color` with fallback defaults (Intel blue `#0071C5`, NVIDIA green `#76B900`).
+**AppSettings** (`AppSettings.cs`): serializes/deserializes CPU/GPU hex color strings, warning/danger colors, and temperature thresholds to `%AppData%\TempOverlay\settings.json`. Provides color and threshold helpers with fallback defaults.
+
+**TemperatureColorScale** (`TemperatureColorScale.cs`): maps a temperature to base, warning, or danger color. Below/equal warning stays base, between warning and danger blends toward warning, and danger or above returns danger color.
 
 ## Key constraints
 

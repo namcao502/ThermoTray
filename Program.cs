@@ -43,7 +43,7 @@ static class Program
         var icon = new Label
         {
             Text = "!",
-            Font = new Font("Segoe UI", 24f),
+            Font = AppFonts.Display(24f, FontStyle.Bold),
             ForeColor = Color.FromArgb(255, 200, 0),
             Location = new Point(16, 20),
             AutoSize = true,
@@ -53,7 +53,7 @@ static class Program
         {
             Text = "Pawnio driver is not installed.\nPlease download and install it to\nenable hardware temperature reading.",
             ForeColor = Color.White,
-            Font = new Font("Segoe UI", 9f),
+            Font = AppFonts.Text(9f),
             Location = new Point(64, 20),
             AutoSize = true,
         };

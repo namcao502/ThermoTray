@@ -20,12 +20,15 @@ public class TrayApp : ApplicationContext
     private string _lastTooltip = "";
     private Color _cpuBaseColor;
     private Color _gpuBaseColor;
+    private Color _warningColor;
+    private Color _dangerColor;
+    private int _warningThresholdC;
+    private int _dangerThresholdC;
 
     public TrayApp(Computer computer)
     {
         _settings = AppSettings.Load();
-        _cpuBaseColor = _settings.GetCpuColor();
-        _gpuBaseColor = _settings.GetGpuColor();
+        LoadRenderSettings();
 
         _computer = computer;  // use the pre-opened instance from Program.cs
 
@@ -60,11 +63,20 @@ public class TrayApp : ApplicationContext
         _settingsForm.FormClosed += (_, _) =>
         {
             _settings = AppSettings.Load();
-            _cpuBaseColor = _settings.GetCpuColor();
-            _gpuBaseColor = _settings.GetGpuColor();
+            LoadRenderSettings();
             _settingsForm = null;
         };
         _settingsForm.Show();
+    }
+
+    private void LoadRenderSettings()
+    {
+        _cpuBaseColor = _settings.GetCpuColor();
+        _gpuBaseColor = _settings.GetGpuColor();
+        _warningColor = _settings.GetWarningColor();
+        _dangerColor = _settings.GetDangerColor();
+        _warningThresholdC = _settings.GetWarningTemperatureC();
+        _dangerThresholdC = _settings.GetDangerTemperatureC();
     }
 
     private void UpdateTray()
@@ -88,8 +100,10 @@ public class TrayApp : ApplicationContext
         string cpuStr = cpu.HasValue ? $"{cpu.Value:F0}" : "--";
         string gpuStr = gpu.HasValue ? $"{gpu.Value:F0}" : "--";
 
-        Color cpuRender = InterpolateColor(_cpuBaseColor, cpu);
-        Color gpuRender = InterpolateColor(_gpuBaseColor, gpu);
+        Color cpuRender = TemperatureColorScale.Resolve(
+            _cpuBaseColor, cpu, _warningColor, _dangerColor, _warningThresholdC, _dangerThresholdC);
+        Color gpuRender = TemperatureColorScale.Resolve(
+            _gpuBaseColor, gpu, _warningColor, _dangerColor, _warningThresholdC, _dangerThresholdC);
 
         string tooltip = $"CPU {cpuStr}°C  |  GPU {gpuStr}°C";
         if (tooltip != _lastTooltip)
@@ -143,7 +157,7 @@ public class TrayApp : ApplicationContext
             fontSize = 28f;
             while (fontSize > 4f)
             {
-                using var testFont = new Font("Arial", fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
+                using var testFont = AppFonts.Number(fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
                 var measured = g.MeasureString(value, testFont, PointF.Empty, sf);
                 if (measured.Width <= w && measured.Height <= h) break;
                 fontSize -= 1f;
@@ -152,7 +166,7 @@ public class TrayApp : ApplicationContext
         }
 
         if (!_fontCache.TryGetValue(fontSize, out var font))
-            _fontCache[fontSize] = font = new Font("Arial", fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
+            _fontCache[fontSize] = font = AppFonts.Number(fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
 
         using var brush = new SolidBrush(valueColor);
         g.DrawString(value, font, brush, new RectangleF(0, 0, w, h), sf);
@@ -189,29 +203,6 @@ public class TrayApp : ApplicationContext
         }
         return null;
     }
-
-    private static Color InterpolateColor(Color baseColor, float? temp)
-    {
-        if (!temp.HasValue || temp.Value < 60f) return baseColor;
-
-        var warm = Color.FromArgb(255, 140, 0);
-        var hot  = Color.FromArgb(255, 40,  40);
-
-        if (temp.Value >= 80f)
-        {
-            float t = Math.Clamp((temp.Value - 80f) / 20f, 0f, 1f);
-            return Lerp(warm, hot, t);
-        }
-
-        float u = (temp.Value - 60f) / 20f;
-        return Lerp(baseColor, warm, u);
-    }
-
-    private static Color Lerp(Color a, Color b, float t) =>
-        Color.FromArgb(
-            (int)Math.Round(a.R + (b.R - a.R) * t),
-            (int)Math.Round(a.G + (b.G - a.G) * t),
-            (int)Math.Round(a.B + (b.B - a.B) * t));
 
     private void ExitApp()
     {

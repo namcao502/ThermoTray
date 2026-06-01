@@ -6,6 +6,10 @@ public class AppSettings
 {
     public string CpuColor { get; set; } = "#0071C5";
     public string GpuColor { get; set; } = "#76B900";
+    public string WarningColor { get; set; } = "#FF8C00";
+    public string DangerColor { get; set; } = "#FF2828";
+    public int WarningTemperatureC { get; set; } = 60;
+    public int DangerTemperatureC { get; set; } = 80;
     public bool? StartWithWindows { get; set; } = null;
 
     private static string SettingsPath => Path.Combine(
@@ -53,6 +57,10 @@ public class AppSettings
 
     public Color GetCpuColor() => ParseColor(CpuColor, Color.FromArgb(0, 113, 197));
     public Color GetGpuColor() => ParseColor(GpuColor, Color.FromArgb(118, 185, 0));
+    public Color GetWarningColor() => ParseColor(WarningColor, Color.FromArgb(255, 140, 0));
+    public Color GetDangerColor() => ParseColor(DangerColor, Color.FromArgb(255, 40, 40));
+    public int GetWarningTemperatureC() => Math.Clamp(WarningTemperatureC, 0, 149);
+    public int GetDangerTemperatureC() => Math.Clamp(DangerTemperatureC, GetWarningTemperatureC() + 1, 150);
 
     private static Color ParseColor(string hex, Color fallback)
     {
