@@ -10,80 +10,42 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        using var mutex = new Mutex(true, "Global\\TempOverlay_SingleInstance", out bool createdNew);
-        if (!createdNew) return;
-
-        var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
-        computer.Open();
-
-        if (!IsDriverInstalled(computer))
+        using (var mutex = new Mutex(true, "Global\\TempOverlay_SingleInstance", out bool createdNew))
         {
-            computer.Close();
-            ShowDriverMissingDialog();
-            return;
-        }
+            if (!createdNew) return;
 
-        Application.Run(new TrayApp(computer));
+            AppLogger.Info("TempOverlay started.");
+            RunWithDriverCheck();
+        }
     }
 
-    private static void ShowDriverMissingDialog()
+    private static void RunWithDriverCheck()
     {
-        using var form = new Form
+        while (true)
         {
-            Text = "TempOverlay - Driver Required",
-            Icon = AppIcon.Create(),
-            FormBorderStyle = FormBorderStyle.FixedSingle,
-            MaximizeBox = false,
-            MinimizeBox = false,
-            StartPosition = FormStartPosition.CenterScreen,
-            ClientSize = new Size(320, 150),
-            BackColor = Color.FromArgb(30, 30, 30),
-        };
+            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
+            computer.Open();
 
-        var icon = new Label
-        {
-            Text = "!",
-            Font = AppFonts.Display(24f, FontStyle.Bold),
-            ForeColor = Color.FromArgb(255, 200, 0),
-            Location = new Point(16, 20),
-            AutoSize = true,
-        };
+            if (IsDriverInstalled(computer))
+            {
+                AppLogger.Info("PawnIO driver detected; starting tray app.");
+                Application.Run(new TrayApp(computer));
+                return;
+            }
 
-        var msg = new Label
-        {
-            Text = "Pawnio driver is not installed.\nPlease download and install it to\nenable hardware temperature reading.",
-            ForeColor = Color.White,
-            Font = AppFonts.Text(9f),
-            Location = new Point(64, 20),
-            AutoSize = true,
-        };
+            AppLogger.Info("PawnIO driver not detected.");
+            computer.Close();
 
-        var downloadBtn = new Button
-        {
-            Text = "Download Pawnio",
-            Location = new Point(16, 106),
-            Size = new Size(140, 28),
-            FlatStyle = FlatStyle.Flat,
-            ForeColor = Color.White,
-            BackColor = Color.FromArgb(0, 113, 197),
-        };
-        downloadBtn.FlatAppearance.BorderSize = 0;
-        downloadBtn.Click += (_, _) => Process.Start(new ProcessStartInfo("https://pawnio.eu/") { UseShellExecute = true });
+            var pawnIoInstaller = new PawnIoInstaller();
+            var dialogResult = DriverMissingDialog.Show(
+                installPawnIo: () => pawnIoInstaller.InstallAsync(),
+                openFallbackPage: OpenPawnioDownloadPage);
 
-        var closeBtn = new Button
-        {
-            Text = "Close",
-            Location = new Point(164, 106),
-            Size = new Size(140, 28),
-            FlatStyle = FlatStyle.Flat,
-            ForeColor = Color.White,
-            BackColor = Color.FromArgb(60, 60, 60),
-        };
-        closeBtn.FlatAppearance.BorderSize = 0;
-        closeBtn.Click += (_, _) => form.Close();
+            if (dialogResult != DriverMissingDialogResult.Recheck)
+                return;
 
-        form.Controls.AddRange([icon, msg, downloadBtn, closeBtn]);
-        form.ShowDialog();
+            AppLogger.Info("Rechecking PawnIO driver after installer.");
+        }
     }
 
     private static bool IsDriverInstalled(Computer computer)
@@ -104,4 +66,10 @@ static class Program
             return false;
         }
     }
+
+    private static void OpenPawnioDownloadPage()
+    {
+        Process.Start(new ProcessStartInfo(PawnIoInstaller.FallbackUrl) { UseShellExecute = true });
+    }
+
 }

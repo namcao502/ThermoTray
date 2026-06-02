@@ -4,55 +4,45 @@ namespace TempOverlay;
 
 public class AppSettings
 {
-    public string CpuColor { get; set; } = "#0071C5";
-    public string GpuColor { get; set; } = "#76B900";
-    public string WarningColor { get; set; } = "#FF8C00";
-    public string DangerColor { get; set; } = "#FF2828";
-    public int WarningTemperatureC { get; set; } = 60;
-    public int DangerTemperatureC { get; set; } = 80;
-    public bool? StartWithWindows { get; set; } = null;
+    public const string DefaultCpuColor = "#0071C5";
+    public const string DefaultGpuColor = "#76B900";
+    public const string DefaultWarningColor = "#FF8C00";
+    public const string DefaultDangerColor = "#FF2828";
+    public const int DefaultWarningTemperatureC = 75;
+    public const int DefaultDangerTemperatureC = 90;
 
-    private static string SettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "TempOverlay", "settings.json");
+    public string CpuColor { get; set; } = DefaultCpuColor;
+    public string GpuColor { get; set; } = DefaultGpuColor;
+    public string WarningColor { get; set; } = DefaultWarningColor;
+    public string DangerColor { get; set; } = DefaultDangerColor;
+    public int WarningTemperatureC { get; set; } = DefaultWarningTemperatureC;
+    public int DangerTemperatureC { get; set; } = DefaultDangerTemperatureC;
+    public string TrayIconMode { get; set; } = TrayIconModes.CpuAndGpu;
+    public bool? StartWithWindows { get; set; } = null;
 
     public static AppSettings Load()
     {
         try
         {
-            if (File.Exists(SettingsPath))
+            if (File.Exists(AppPaths.SettingsPath))
             {
-                var json = File.ReadAllText(SettingsPath);
+                var json = File.ReadAllText(AppPaths.SettingsPath);
                 return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
             }
         }
         catch (Exception ex)
         {
-            LogError($"AppSettings.Load failed: {ex.Message}");
+            AppLogger.Error($"AppSettings.Load failed: {ex.Message}");
         }
         return new AppSettings();
     }
 
-    private static string LogPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "TempOverlay", "error.log");
-
-    private static void LogError(string message)
-    {
-        try
-        {
-            var dir = Path.GetDirectoryName(LogPath)!;
-            Directory.CreateDirectory(dir);
-            File.AppendAllText(LogPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}");
-        }
-        catch { }
-    }
-
     public void Save()
     {
-        var dir = Path.GetDirectoryName(SettingsPath)!;
+        var dir = Path.GetDirectoryName(AppPaths.SettingsPath)!;
         Directory.CreateDirectory(dir);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(AppPaths.SettingsPath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        AppLogger.Info("Settings saved.");
     }
 
     public Color GetCpuColor() => ParseColor(CpuColor, Color.FromArgb(0, 113, 197));
@@ -61,6 +51,21 @@ public class AppSettings
     public Color GetDangerColor() => ParseColor(DangerColor, Color.FromArgb(255, 40, 40));
     public int GetWarningTemperatureC() => Math.Clamp(WarningTemperatureC, 0, 149);
     public int GetDangerTemperatureC() => Math.Clamp(DangerTemperatureC, GetWarningTemperatureC() + 1, 150);
+    public string GetTrayIconMode() => TrayIconModes.Normalize(TrayIconMode);
+
+    public void ResetColors()
+    {
+        CpuColor = DefaultCpuColor;
+        GpuColor = DefaultGpuColor;
+        WarningColor = DefaultWarningColor;
+        DangerColor = DefaultDangerColor;
+    }
+
+    public void ResetTemperatures()
+    {
+        WarningTemperatureC = DefaultWarningTemperatureC;
+        DangerTemperatureC = DefaultDangerTemperatureC;
+    }
 
     private static Color ParseColor(string hex, Color fallback)
     {

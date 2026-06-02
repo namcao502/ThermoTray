@@ -35,6 +35,22 @@ internal static class AppFonts
         "Arial",
     ];
 
+    private static readonly string[] UiDisplayCandidates =
+    [
+        "Segoe UI Variable Display",
+        "Segoe UI Variable",
+        "Segoe UI",
+        "Arial",
+    ];
+
+    private static readonly string[] UiTextCandidates =
+    [
+        "Segoe UI Variable Text",
+        "Segoe UI Variable",
+        "Segoe UI",
+        "Arial",
+    ];
+
     private static readonly Lazy<HashSet<string>> InstalledFamilies = new(GetInstalledFamilies);
 
     public static Font Display(float size, FontStyle style = FontStyle.Regular) =>
@@ -45,6 +61,12 @@ internal static class AppFonts
 
     public static Font Number(float size, FontStyle style, GraphicsUnit unit) =>
         Create(NumberCandidates, size, style, unit);
+
+    public static Font UiDisplay(float size, FontStyle style = FontStyle.Regular) =>
+        Create(UiDisplayCandidates, size, style, GraphicsUnit.Point);
+
+    public static Font UiText(float size, FontStyle style = FontStyle.Regular) =>
+        Create(UiTextCandidates, size, style, GraphicsUnit.Point);
 
     private static Font Create(string[] candidates, float size, FontStyle style, GraphicsUnit unit)
     {

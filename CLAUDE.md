@@ -11,8 +11,12 @@ dotnet run --project TempOverlay.csproj
 # Build
 dotnet build overlay.sln
 
-# Test
+# Test (full suite)
 dotnet test overlay.sln
+
+# Run a single test class or method
+dotnet test overlay.sln --filter "FullyQualifiedName~TrayIconPresentationTests"
+dotnet test overlay.sln --filter "FullyQualifiedName=TempOverlay.Tests.AppSettingsTests.Load_returns_defaults_when_no_file"
 
 # Publish single-file exe
 dotnet publish TempOverlay.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
@@ -25,7 +29,7 @@ schtasks /create /tn "TempOverlay" /tr "`"<path-to-exe>`"" /sc onlogon /rl highe
 schtasks /delete /tn "TempOverlay" /f
 ```
 
-Always kill the running process before building:
+Always kill the running process before building (a single-instance mutex blocks a second copy, and the tray icon keeps file locks):
 ```powershell
 taskkill /IM TempOverlay.exe /F
 ```
@@ -34,19 +38,43 @@ The app has a UAC manifest (`app.manifest`) requiring admin elevation - always r
 
 ## Architecture
 
-**Entry point** - `Program.cs`: checks if the hardware driver (Pawnio/WinRing0) is installed by probing CPU sensors. If no sensor returns a value, shows `ShowDriverMissingDialog()` which opens https://pawnio.eu/ and exits. Otherwise starts `TrayApp`.
+**Entry point** - `Program.cs`: acquires a global single-instance mutex (`Global\TempOverlay_SingleInstance`); a second launch returns immediately. Then runs a driver-check loop: opens a LibreHardwareMonitor `Computer`, probes any temperature sensor for a value, and starts `TrayApp` if found. If not, closes the `Computer`, shows `DriverMissingDialog`, and on `Recheck` loops back to re-probe in-process (no restart needed after a successful PawnIO install).
 
-**TrayApp** (`Form1.cs`) extends `ApplicationContext` (no main window). Creates two `NotifyIcon` instances - one for CPU (blue), one for GPU (green). A 1-second timer calls `UpdateTray()` which reads sensors via LibreHardwareMonitor and redraws each icon using `DrawIcon()`. Sensor reading tries: package temp first, then any sensor on the hardware, then sub-hardware recursively. Double-click or right-click > Settings opens `SettingsForm`. Right-click > Exit calls `ExitApp()`.
+**PawnIoInstaller** (`PawnIoInstaller.cs`): downloads PawnIO 2.2.0 from `https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe` into `%TEMP%\TempOverlay`, verifies SHA256 `1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032`, verifies signer thumbprint `F380DCC9F706E2756A5047B832FFE719E1BC35F5`, then runs the installer. Exit code `0` or `3010` is treated as success. The pinned tag is watched by `.github/workflows/pawnio-watch.yml`, which opens a tracking issue (with the new SHA256 pre-computed) when upstream ships a newer release - never auto-bump the pin from a script; follow the issue's checklist by hand and ship a release.
 
-**SettingsForm** (`SettingsForm.cs`): dark-themed WinForms dialog for picking CPU/GPU colors, warning/danger temperature colors, warning/danger thresholds, and toggling "Start with Windows" (via `schtasks`). Closing the form does NOT exit the app. Save persists to `AppSettings` and reloads render settings on next settings close.
+**TrayApp** (`TrayApp.cs`) extends `ApplicationContext` (no main window). Holds the shared `Computer` instance, two `NotifyIcon`s (CPU and GPU), and a 1s `Timer`. Each tick calls `HardwareTemperatureReader.Read` to get CPU/GPU temps, `TrayIconPresentation.Resolve` to map them to slot values/colors per current display mode, and `ApplyIconSlot` to redraw - but only when the value or color actually changes (last-rendered cache fields avoid the GDI cost of a no-op redraw). Double-click or right-click > Settings opens `SettingsForm`. Right-click > Diagnostics opens `DiagnosticsForm`. Right-click > Exit calls `ExitApp()`.
 
-**AppSettings** (`AppSettings.cs`): serializes/deserializes CPU/GPU hex color strings, warning/danger colors, and temperature thresholds to `%AppData%\TempOverlay\settings.json`. Provides color and threshold helpers with fallback defaults.
+**HardwareTemperatureReader** (`HardwareTemperatureReader.cs`): shared sensor traversal used by both the tray loop and Diagnostics. Returns a `HardwareTemperatureReadings` record with CPU temp (prefers a "Package" sensor, falls back to first temp, then deep into sub-hardware), GPU temp (Nvidia/AMD/Intel hardware types), and the human-readable sensor lines used by Diagnostics.
+
+**TrayIconPresentation** (`TrayIconPresentation.cs` + `TrayIconModes.cs`): pure mapping from `(AppSettings, cpu?, gpu?)` to a `(Primary, Secondary)` pair of `TrayIconSlot`s. Modes live in `TrayIconModes` as constants (`CpuAndGpu`, `Hottest`, `CpuOnly`, `GpuOnly`) with `Normalize`/`ToDisplayName`/`FromDisplayName` helpers - never hard-code mode strings.
 
 **TemperatureColorScale** (`TemperatureColorScale.cs`): maps a temperature to base, warning, or danger color. Below/equal warning stays base, between warning and danger blends toward warning, and danger or above returns danger color.
 
+**SettingsForm** (`SettingsForm.cs`): dark-themed WinForms dialog for picking tray icon display mode, CPU/GPU colors, warning/danger temperature colors, warning/danger thresholds, and toggling "Start with Windows". Composes UI from `SettingsLayout` (color palette + control factories) and delegates the startup toggle to `StartupService`. Uses the custom `TemperatureInput` control (`TemperatureInput.cs`) for clamped numeric entry with +/- buttons. Includes reset buttons for colors, temperature thresholds, and all settings. Save attempts the startup change first; on failure it shows the error inline (small red status label under the checkbox), reverts the checkbox, keeps the form open, and skips persisting. Closing the form (X) does NOT exit the app. On successful save, `TrayApp` reloads settings and clears its render cache.
+
+**SettingsLayout** (`SettingsLayout.cs`): static palette and control factories used by `SettingsForm` (`MakeLabel`, `MakeButton`, `MakePrimaryButton`, `MakeSwatch`, `MakeDivider`, `MakeFlatComboBox`). All dark-theme colors live here as named constants - reuse them when adding new dialogs instead of redefining ARGB values inline.
+
+**StartupService** (`StartupService.cs`): wraps `schtasks` for the "Start with Windows" feature. `IsEnabled()` queries the task; `TrySet(bool)` creates or deletes it and returns a `StartupOperationResult(Success, ErrorMessage)`. Both capture stderr/stdout, log failures via `AppLogger.Error`, and short-circuit no-op disables (already disabled returns success). Never `catch { }` schtasks failures in form code - call `StartupService` and surface the message.
+
+**AppSettings** (`AppSettings.cs`): serializes/deserializes CPU/GPU hex color strings, warning/danger colors, temperature thresholds, tray icon display mode, and startup preference to `%AppData%\TempOverlay\settings.json`. Provides color, threshold, tray mode, and reset helpers with fallback defaults.
+
+**AppPaths** (`AppPaths.cs`): single source of truth for `%AppData%\TempOverlay\` (`DataDirectory`, `SettingsPath`, `LogPath`). Do not rebuild these paths inline elsewhere.
+
+**DiagnosticsService / DiagnosticsSnapshot / DiagnosticsForm**: `DiagnosticsService.Capture(computer)` builds an immutable `DiagnosticsSnapshot` (app version, settings/log paths, PawnIO-detected flag, sensor lines) which `DiagnosticsForm` then displays read-only. Diagnostics also hosts the "Check for update" button that calls `PawnIoVersionChecker.CheckAsync`; on `NewerAvailable` the status `LinkLabel` shows `<tag> available - open release page` linking to the GitHub release notes. No auto-install of newer versions - the hash-pin trust model requires a shipped TempOverlay update to advance the pin.
+
+**PawnIoVersionChecker** (`PawnIoVersionChecker.cs`): parses the pinned tag from `PawnIoInstaller.OfficialInstallerUri` segments (same approach as the CI watch workflow), hits `api.github.com/repos/namazso/PawnIO.Setup/releases/latest`, returns a `PawnIoCheckResult` discriminated union (`UpToDate` / `NewerAvailable` / `Failed`). The HTTP fetcher is injected via constructor for unit tests; the production ctor wires the real `HttpClient`. Sends a `TempOverlay/<version>` User-Agent (GitHub rejects API requests without one).
+
+**AppLogger** (`AppLogger.cs`): writes timestamped app logs to `%AppData%\TempOverlay\logs\app.log`.
+
+## Tests
+
+xUnit project at `tests/TempOverlay.Tests/`, targets `net8.0-windows`, references the main project. `TempOverlay.csproj` declares `InternalsVisibleTo("TempOverlay.Tests")`, so tests can exercise the `internal` classes (`TrayIconPresentation`, `AppSettings`, `HardwareTemperatureReader`, `PawnIoInstaller`, etc.) directly. Prefer adding tests that drive the internal pure helpers over GDI/UI code.
+
 ## Key constraints
 
-- **Driver required**: LibreHardwareMonitor reads CPU/GPU temps via the Pawnio/WinRing0 kernel driver. Without it, all sensor values are null. The driver is installed separately from https://pawnio.eu/ - it is not bundled.
+- **Driver required**: LibreHardwareMonitor reads CPU/GPU temps via the PawnIO/WinRing0 kernel driver. Without it, all sensor values are null. The driver is not bundled; the app downloads the pinned official installer at runtime, verifies checksum and signer thumbprint, and falls back to https://pawnio.eu/ if automatic install fails.
 - **Admin required**: The UAC manifest requests `requireAdministrator`. The Task Scheduler startup task must also use `/rl highest`.
+- **Single instance**: Enforced via a named mutex in `Program.Main`. Tests/dev runs share this name - kill any existing TempOverlay before launching another.
 - **Tray icon size**: Icons are drawn as 32x32 bitmaps with dynamic font sizing (max 28pt, steps down until text fits). Windows renders tray icons at 16x16px at 100% DPI - this is a hard OS limit.
-- **No discrete GPU**: The test machine has only Intel HD Graphics 630 (integrated). GPU sensor support is included for Nvidia/AMD/Intel GPU hardware types but may show `--` if no temp sensor is readable.
+- **Render caching**: `TrayApp` skips `Icon.FromHandle` redraws when the displayed value and color are unchanged. When changing render logic, also update or clear those `_lastCpu*`/`_lastGpu*` fields or icons will appear frozen.
+- **No discrete GPU on the dev box**: The test machine has only Intel HD Graphics 630 (integrated). GPU sensor support is included for Nvidia/AMD/Intel GPU hardware types but may show `--` if no temp sensor is readable.
