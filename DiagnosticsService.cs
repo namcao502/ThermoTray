@@ -1,7 +1,7 @@
 using System.Reflection;
 using LibreHardwareMonitor.Hardware;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal static class DiagnosticsService
 {

@@ -1,4 +1,4 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal sealed record DiagnosticsSnapshot(
     string AppVersion,

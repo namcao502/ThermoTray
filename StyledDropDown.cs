@@ -1,7 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal sealed class StyledDropDown : Control
 {

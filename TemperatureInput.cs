@@ -1,15 +1,7 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal sealed class TemperatureInput : UserControl
 {
-    private static readonly Color CBg = Color.FromArgb(18, 18, 18);
-    private static readonly Color CBorder = Color.FromArgb(58, 58, 58);
-    private static readonly Color CAccent = Color.FromArgb(0, 120, 255);
-    private static readonly Color CText = Color.FromArgb(236, 236, 236);
-    private static readonly Color CMuted = Color.FromArgb(160, 160, 160);
-    private static readonly Color CInput = Color.FromArgb(38, 38, 38);
-    private static readonly Color CInputHover = Color.FromArgb(52, 52, 52);
-
     private readonly Font _valueFont = AppFonts.UiText(11f, FontStyle.Bold);
     private readonly Font _unitFont = AppFonts.UiText(8.5f, FontStyle.Bold);
     private readonly Font _buttonFont = AppFonts.UiText(11f, FontStyle.Bold);
@@ -35,14 +27,14 @@ internal sealed class TemperatureInput : UserControl
 
         Size = new Size(184, 34);
         MinimumSize = new Size(160, 34);
-        BackColor = CBg;
+        BackColor = SettingsLayout.Background;
         TabStop = true;
 
         _textBox = new TextBox
         {
             BorderStyle = BorderStyle.None,
-            BackColor = CInput,
-            ForeColor = CText,
+            BackColor = SettingsLayout.Input,
+            ForeColor = SettingsLayout.Text,
             Font = _valueFont,
             TextAlign = HorizontalAlignment.Center,
             MaxLength = 3,
@@ -65,8 +57,8 @@ internal sealed class TemperatureInput : UserControl
         _unitLabel = new Label
         {
             Text = "C",
-            BackColor = CInput,
-            ForeColor = CMuted,
+            BackColor = SettingsLayout.Input,
+            ForeColor = SettingsLayout.Muted,
             Font = _unitFont,
             AutoSize = false,
             TextAlign = ContentAlignment.MiddleCenter,
@@ -149,8 +141,8 @@ internal sealed class TemperatureInput : UserControl
     {
         base.OnPaint(e);
 
-        using var inputBrush = new SolidBrush(CInput);
-        using var borderPen = new Pen(CBorder);
+        using var inputBrush = new SolidBrush(SettingsLayout.Input);
+        using var borderPen = new Pen(SettingsLayout.Border);
 
         e.Graphics.Clear(BackColor);
 
@@ -202,16 +194,16 @@ internal sealed class TemperatureInput : UserControl
             Text = text,
             FlatStyle = FlatStyle.Flat,
             Font = _buttonFont,
-            ForeColor = CText,
-            BackColor = CInput,
+            ForeColor = SettingsLayout.Text,
+            BackColor = SettingsLayout.Input,
             Cursor = Cursors.Hand,
             TextAlign = ContentAlignment.MiddleCenter,
             UseCompatibleTextRendering = false,
         };
-        button.FlatAppearance.BorderColor = CBorder;
+        button.FlatAppearance.BorderColor = SettingsLayout.Border;
         button.FlatAppearance.BorderSize = 1;
-        button.FlatAppearance.MouseOverBackColor = CInputHover;
-        button.FlatAppearance.MouseDownBackColor = CAccent;
+        button.FlatAppearance.MouseOverBackColor = SettingsLayout.InputHover;
+        button.FlatAppearance.MouseDownBackColor = SettingsLayout.Accent;
         return button;
     }
 

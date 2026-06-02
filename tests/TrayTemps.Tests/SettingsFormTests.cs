@@ -1,6 +1,6 @@
 using System.Windows.Forms;
 
-namespace TempOverlay.Tests;
+namespace TrayTemps.Tests;
 
 public class SettingsFormTests
 {
@@ -12,7 +12,7 @@ public class SettingsFormTests
             using var form = new SettingsForm(CreateSettings());
 
             Assert.Equal(new Size(440, 656), form.ClientSize);
-            Assert.DoesNotContain(FindControls<Label>(form), label => label.Text == "TempOverlay");
+            Assert.DoesNotContain(FindControls<Label>(form), label => label.Text == "TrayTemps");
         });
     }
 

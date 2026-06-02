@@ -1,12 +1,12 @@
 using System.Diagnostics;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal sealed record StartupOperationResult(bool Success, string? ErrorMessage);
 
 internal static class StartupService
 {
-    private const string TaskName = "TempOverlay";
+    private const string TaskName = "TrayTemps";
 
     internal static bool IsEnabled()
     {

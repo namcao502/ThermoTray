@@ -1,4 +1,4 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal sealed record TrayIconSlot(bool Visible, string Value, Color Color, string Tooltip);
 

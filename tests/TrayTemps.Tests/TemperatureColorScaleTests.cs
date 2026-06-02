@@ -1,6 +1,6 @@
 using System.Drawing;
 
-namespace TempOverlay.Tests;
+namespace TrayTemps.Tests;
 
 public class TemperatureColorScaleTests
 {

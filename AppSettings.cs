@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 public class AppSettings
 {

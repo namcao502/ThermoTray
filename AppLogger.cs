@@ -1,4 +1,4 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal static class AppLogger
 {

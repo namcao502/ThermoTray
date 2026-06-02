@@ -1,6 +1,6 @@
 using System.Drawing.Text;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal static class AppFonts
 {

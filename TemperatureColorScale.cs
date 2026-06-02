@@ -1,4 +1,4 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 public static class TemperatureColorScale
 {

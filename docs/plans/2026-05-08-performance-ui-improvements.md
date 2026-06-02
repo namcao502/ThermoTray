@@ -1,4 +1,4 @@
-# TempOverlay: Performance & UI Improvements
+# TrayTemps: Performance & UI Improvements
 
 > **For agentic workers:** Use s3-implement to execute this plan task-by-task.
 
@@ -74,7 +74,7 @@ public SettingsForm(AppSettings settings)
     _cpuColor = settings.GetCpuColor();
     _gpuColor = settings.GetGpuColor();
 
-    Text = "TempOverlay";
+    Text = "TrayTemps";
     Icon = AppIcon.Create();
     FormBorderStyle = FormBorderStyle.FixedSingle;
     MaximizeBox = false;
@@ -85,7 +85,7 @@ public SettingsForm(AppSettings settings)
     DoubleBuffered = true;
 
     var titleBar = new Panel { Bounds = new Rectangle(0, 0, 400, 46), BackColor = CSurface };
-    var titleLbl = Lbl("TempOverlay", _fTitle, CText);
+    var titleLbl = Lbl("TrayTemps", _fTitle, CText);
     titleLbl.AutoSize = true;
     titleBar.Controls.Add(titleLbl);
     titleBar.Layout += (_, _) =>

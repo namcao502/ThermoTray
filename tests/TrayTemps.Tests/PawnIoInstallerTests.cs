@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace TempOverlay.Tests;
+namespace TrayTemps.Tests;
 
 public class PawnIoInstallerTests
 {
@@ -87,7 +87,7 @@ public class PawnIoInstallerTests
     {
         public string Path { get; } = System.IO.Path.Combine(
             System.IO.Path.GetTempPath(),
-            "TempOverlayTests",
+            "TrayTempsTests",
             Guid.NewGuid().ToString("N"));
 
         public TempDirectory()

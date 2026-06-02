@@ -1,4 +1,4 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 public class SettingsForm : Form
 {
@@ -42,7 +42,7 @@ public class SettingsForm : Form
 
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = _fBody;
-        Text = "TempOverlay";
+        Text = "TrayTemps";
         Icon = AppIcon.Create();
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;

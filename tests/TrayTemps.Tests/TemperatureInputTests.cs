@@ -1,6 +1,6 @@
 using System.Windows.Forms;
 
-namespace TempOverlay.Tests;
+namespace TrayTemps.Tests;
 
 public class TemperatureInputTests
 {

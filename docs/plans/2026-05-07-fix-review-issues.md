@@ -1,4 +1,4 @@
-# TempOverlay Fix All Review Issues
+# TrayTemps Fix All Review Issues
 
 > **For agentic workers:** Use s3-implement to execute this plan task-by-task.
 
@@ -22,7 +22,7 @@
 
 ### Step 1: Build baseline (expect success)
 ```powershell
-taskkill /IM TempOverlay.exe /F 2>$null; dotnet build
+taskkill /IM TrayTemps.exe /F 2>$null; dotnet build
 ```
 Expected: Build succeeded, 0 error(s)
 
@@ -34,7 +34,7 @@ Replace entire `Program.cs` with:
 using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 static class Program
 {
@@ -43,7 +43,7 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        using var mutex = new Mutex(true, "Global\\TempOverlay_SingleInstance", out bool createdNew);
+        using var mutex = new Mutex(true, "Global\\TrayTemps_SingleInstance", out bool createdNew);
         if (!createdNew) return;
 
         var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
@@ -63,7 +63,7 @@ static class Program
     {
         using var form = new Form
         {
-            Text = "TempOverlay - Driver Required",
+            Text = "TrayTemps - Driver Required",
             Icon = AppIcon.Create(),
             FormBorderStyle = FormBorderStyle.FixedSingle,
             MaximizeBox = false,
@@ -330,7 +330,7 @@ private static void SetStartup(bool enable)
         {
             var exePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule!.FileName;
             psi.ArgumentList.Add("/create");
-            psi.ArgumentList.Add("/tn"); psi.ArgumentList.Add("TempOverlay");
+            psi.ArgumentList.Add("/tn"); psi.ArgumentList.Add("TrayTemps");
             psi.ArgumentList.Add("/tr"); psi.ArgumentList.Add($"\"{exePath}\"");
             psi.ArgumentList.Add("/sc"); psi.ArgumentList.Add("onlogon");
             psi.ArgumentList.Add("/rl"); psi.ArgumentList.Add("highest");
@@ -339,7 +339,7 @@ private static void SetStartup(bool enable)
         else
         {
             psi.ArgumentList.Add("/delete");
-            psi.ArgumentList.Add("/tn"); psi.ArgumentList.Add("TempOverlay");
+            psi.ArgumentList.Add("/tn"); psi.ArgumentList.Add("TrayTemps");
             psi.ArgumentList.Add("/f");
         }
 
@@ -427,7 +427,7 @@ Expected: Build succeeded, 0 error(s)
 
 ### Step 6: Manual verification
 - Open Settings, minimize it, double-click tray icon -- window should restore (not just flash in taskbar)
-- Open Settings and watch Task Manager GDI objects for TempOverlay.exe -- count must be stable, not climbing
+- Open Settings and watch Task Manager GDI objects for TrayTemps.exe -- count must be stable, not climbing
 
 ---
 
@@ -449,7 +449,7 @@ Replace the entire content of `AppIcon.cs` with:
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 static class AppIcon
 {
@@ -559,7 +559,7 @@ public static AppSettings Load()
 
 private static string LogPath => Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-    "TempOverlay", "error.log");
+    "TrayTemps", "error.log");
 
 private static void LogError(string message)
 {
@@ -581,7 +581,7 @@ Expected: Build succeeded, 0 error(s)
 
 ### Step 4: Final run and smoke test
 ```powershell
-taskkill /IM TempOverlay.exe /F 2>$null; dotnet run
+taskkill /IM TrayTemps.exe /F 2>$null; dotnet run
 ```
 Expected:
 - Single tray icon pair appears
@@ -589,4 +589,4 @@ Expected:
 - Double-clicking opens Settings
 - Minimizing Settings and clicking tray reopens (not just flashes)
 - Opening a second instance of the exe does nothing
-- `%AppData%\TempOverlay\error.log` does not exist (no errors on clean run)
+- `%AppData%\TrayTemps\error.log` does not exist (no errors on clean run)

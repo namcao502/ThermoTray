@@ -1,4 +1,4 @@
-# TempOverlay
+# TrayTemps
 
 A lightweight Windows system tray app that displays CPU and GPU temperatures as live tray icons.
 
@@ -24,10 +24,10 @@ Use **Diagnostics** from the tray menu to inspect detected sensors, settings pat
 1. Build and publish:
    ```powershell
    cd C:\path\to\overlay
-   dotnet publish TempOverlay.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+   dotnet publish TrayTemps.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
    ```
-2. Run `bin\Release\net8.0-windows\win-x64\publish\TempOverlay.exe` as Administrator
-3. If PawnIO is missing, click **Install PawnIO** and complete the installer. TempOverlay re-checks the driver and starts automatically when sensors become available.
+2. Run `bin\Release\net8.0-windows\win-x64\publish\TrayTemps.exe` as Administrator
+3. If PawnIO is missing, click **Install PawnIO** and complete the installer. TrayTemps re-checks the driver and starts automatically when sensors become available.
 
 ## Auto-start with Windows
 
@@ -35,12 +35,12 @@ Open Settings from the tray icon and check **Start with Windows**. This register
 
 To register manually:
 ```powershell
-schtasks /create /tn "TempOverlay" /tr "`"<path-to-exe>`"" /sc onlogon /rl highest /f
+schtasks /create /tn "TrayTemps" /tr "`"<path-to-exe>`"" /sc onlogon /rl highest /f
 ```
 
 To remove:
 ```powershell
-schtasks /delete /tn "TempOverlay" /f
+schtasks /delete /tn "TrayTemps" /f
 ```
 
 ## Settings
@@ -56,8 +56,8 @@ schtasks /delete /tn "TempOverlay" /f
 | Danger color | High temperature color |
 | Start with Windows | Register/remove the Task Scheduler startup task |
 
-Settings are saved to `%AppData%\TempOverlay\settings.json`.
-Logs are written to `%AppData%\TempOverlay\logs\app.log`.
+Settings are saved to `%AppData%\TrayTemps\settings.json`.
+Logs are written to `%AppData%\TrayTemps\logs\app.log`.
 
 ## Architecture
 
@@ -73,7 +73,7 @@ Logs are written to `%AppData%\TempOverlay\logs\app.log`.
 | `SettingsForm.cs` | Settings GUI; color pickers, startup toggle, live icon preview |
 | `SettingsLayout.cs` | Shared dark-theme palette and WinForms control factories used by `SettingsForm` |
 | `StartupService.cs` | `schtasks` wrapper for "Start with Windows"; returns success/error for inline reporting |
-| `AppSettings.cs` | JSON settings persistence to `%AppData%\TempOverlay\` |
+| `AppSettings.cs` | JSON settings persistence to `%AppData%\TrayTemps\` |
 | `AppLogger.cs` | App log writer |
 | `TemperatureColorScale.cs` | Maps temperatures to configured normal, warning, and danger colors |
 | `AppFonts.cs` | Shared iOS-like font stack resolver |
@@ -85,19 +85,19 @@ Logs are written to `%AppData%\TempOverlay\logs\app.log`.
 
 ```powershell
 # Debug
-dotnet run --project TempOverlay.csproj
+dotnet run --project TrayTemps.csproj
 
 # Build the solution
-dotnet build overlay.sln
+dotnet build TrayTemps.sln
 
 # Run tests
-dotnet test overlay.sln
+dotnet test TrayTemps.sln
 
 # Release single-file exe
-dotnet publish TempOverlay.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+dotnet publish TrayTemps.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
 Always kill the running process before building:
 ```powershell
-taskkill /IM TempOverlay.exe /F
+taskkill /IM TrayTemps.exe /F
 ```

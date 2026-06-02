@@ -3,7 +3,7 @@ using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using LibreHardwareMonitor.Hardware;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 public class TrayApp : ApplicationContext
 {

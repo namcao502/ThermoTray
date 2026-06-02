@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 static class Program
 {
@@ -16,13 +16,11 @@ static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             AppLogger.Error($"Unhandled exception (terminating={e.IsTerminating}): {e.ExceptionObject}");
 
-        using (var mutex = new Mutex(true, "Global\\TempOverlay_SingleInstance", out bool createdNew))
-        {
-            if (!createdNew) return;
+        using var mutex = new Mutex(true, "Global\\TrayTemps_SingleInstance", out bool createdNew);
+        if (!createdNew) return;
 
-            AppLogger.Info("TempOverlay started.");
-            RunWithDriverCheck();
-        }
+        AppLogger.Info("TrayTemps started.");
+        RunWithDriverCheck();
     }
 
     private static void RunWithDriverCheck()

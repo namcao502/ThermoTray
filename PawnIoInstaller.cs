@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Cryptography;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal sealed record PawnIoInstallResult(bool Success, string Message, int? ExitCode)
 {
@@ -39,7 +39,7 @@ internal sealed class PawnIoInstaller
         : this(
             OfficialInstallerUri,
             ExpectedSha256,
-            Path.Combine(Path.GetTempPath(), "TempOverlay"),
+            Path.Combine(Path.GetTempPath(), "TrayTemps"),
             DownloadFileAsync,
             HasExpectedSigner,
             RunInstallerAsync)

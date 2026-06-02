@@ -1,10 +1,10 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal static class AppPaths
 {
     internal static string DataDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "TempOverlay");
+        "TrayTemps");
 
     internal static string SettingsPath => Path.Combine(DataDirectory, "settings.json");
 

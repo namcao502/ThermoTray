@@ -1,6 +1,6 @@
 using LibreHardwareMonitor.Hardware;
 
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal sealed record HardwareTemperatureReadings(
     float? Cpu,

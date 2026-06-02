@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\TempOverlay.csproj" />
+    <ProjectReference Include="..\..\TrayTemps.csproj" />
   </ItemGroup>
 
 </Project>

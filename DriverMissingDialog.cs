@@ -1,4 +1,4 @@
-namespace TempOverlay;
+namespace TrayTemps;
 
 internal enum DriverMissingDialogResult
 {
@@ -8,12 +8,6 @@ internal enum DriverMissingDialogResult
 
 internal static class DriverMissingDialog
 {
-    private static readonly Color CBg = Color.FromArgb(30, 30, 30);
-    private static readonly Color CText = Color.White;
-    private static readonly Color CMuted = Color.FromArgb(185, 185, 185);
-    private static readonly Color CAccent = Color.FromArgb(0, 113, 197);
-    private static readonly Color CSurface = Color.FromArgb(60, 60, 60);
-
     internal static DriverMissingDialogResult Show(
         Func<Task<PawnIoInstallResult>> installPawnIo,
         Action openFallbackPage)
@@ -37,14 +31,14 @@ internal static class DriverMissingDialog
     {
         var form = new Form
         {
-            Text = "TempOverlay - Driver Required",
+            Text = "TrayTemps - Driver Required",
             Icon = AppIcon.Create(),
             FormBorderStyle = FormBorderStyle.FixedSingle,
             MaximizeBox = false,
             MinimizeBox = false,
             StartPosition = FormStartPosition.CenterScreen,
             ClientSize = new Size(400, 190),
-            BackColor = CBg,
+            BackColor = SettingsLayout.Background,
             AutoScaleMode = AutoScaleMode.Dpi,
             Font = AppFonts.UiText(9f),
         };
@@ -62,7 +56,7 @@ internal static class DriverMissingDialog
         var msg = new Label
         {
             Text = "PawnIO driver is not installed.\nInstall PawnIO to enable hardware\ntemperature reading.",
-            ForeColor = CText,
+            ForeColor = SettingsLayout.Text,
             Font = AppFonts.UiText(9f),
             Bounds = new Rectangle(64, 20, 310, 70),
             AutoSize = false,
@@ -70,8 +64,8 @@ internal static class DriverMissingDialog
             UseCompatibleTextRendering = false,
         };
 
-        var installBtn = Button("Install PawnIO", new Rectangle(16, 144, 176, 30), CAccent);
-        var closeBtn = Button("Close", new Rectangle(208, 144, 176, 30), CSurface);
+        var installBtn = Button("Install PawnIO", new Rectangle(16, 144, 176, 30), SettingsLayout.Accent);
+        var closeBtn = Button("Close", new Rectangle(208, 144, 176, 30), SettingsLayout.Input);
 
         installBtn.Click += async (_, _) =>
         {
@@ -108,7 +102,7 @@ internal static class DriverMissingDialog
             Text = text,
             Bounds = bounds,
             FlatStyle = FlatStyle.Flat,
-            ForeColor = CText,
+            ForeColor = SettingsLayout.Text,
             BackColor = backColor,
             Cursor = Cursors.Hand,
             UseCompatibleTextRendering = false,
@@ -123,7 +117,7 @@ internal static class DriverMissingDialog
             return;
 
         installBtn.Bounds = new Rectangle(16, 144, 112, 30);
-        var fallbackBtn = Button("Open Website", new Rectangle(140, 144, 128, 30), CSurface);
+        var fallbackBtn = Button("Open Website", new Rectangle(140, 144, 128, 30), SettingsLayout.Input);
         closeBtn.Bounds = new Rectangle(280, 144, 104, 30);
         fallbackBtn.Click += (_, _) => openFallbackPage();
 
