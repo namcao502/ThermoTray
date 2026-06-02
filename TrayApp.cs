@@ -11,6 +11,7 @@ public class TrayApp : ApplicationContext
     private readonly NotifyIcon _gpuIcon;
     private readonly System.Windows.Forms.Timer _timer;
     private readonly Computer _computer;
+    private readonly SemaphoreSlim _sensorLock = new(1, 1);
     private AppSettings _settings;
     private SettingsForm? _settingsForm;
     private string _lastCpuStr = "";
@@ -18,6 +19,8 @@ public class TrayApp : ApplicationContext
     private Color _lastCpuRenderColor = Color.Empty;
     private Color _lastGpuRenderColor = Color.Empty;
     private string _lastTooltip = "";
+    private int _readInFlight;
+    private bool _disposed;
 
     public TrayApp(Computer computer)
     {
@@ -37,10 +40,17 @@ public class TrayApp : ApplicationContext
         _gpuIcon.DoubleClick += (_, _) => OpenSettings();
 
         _timer = new System.Windows.Forms.Timer { Interval = 1000 };
-        _timer.Tick += (_, _) => UpdateTray();
+        _timer.Tick += async (_, _) => await OnTickAsync();
         _timer.Start();
 
-        UpdateTray();
+        try
+        {
+            ApplyReadings(HardwareTemperatureReader.Read(_computer));
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error($"Initial sensor read failed: {ex.Message}");
+        }
     }
 
     private void OpenSettings()
@@ -62,17 +72,62 @@ public class TrayApp : ApplicationContext
         _settingsForm.Show();
     }
 
-    private void OpenDiagnostics()
+    private async void OpenDiagnostics()
     {
-        using var form = new DiagnosticsForm(DiagnosticsService.Capture(_computer));
+        DiagnosticsSnapshot? snapshot = null;
+        await _sensorLock.WaitAsync();
+        try
+        {
+            snapshot = await Task.Run(() => DiagnosticsService.Capture(_computer));
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error($"Diagnostics capture failed: {ex.Message}");
+        }
+        finally
+        {
+            _sensorLock.Release();
+        }
+
+        if (_disposed || snapshot == null) return;
+        using var form = new DiagnosticsForm(snapshot);
         form.ShowDialog();
     }
 
-    private void UpdateTray()
+    private async Task OnTickAsync()
     {
-        var readings = HardwareTemperatureReader.Read(_computer);
-        var presentation = TrayIconPresentation.Resolve(_settings, readings.Cpu, readings.Gpu);
+        if (Interlocked.CompareExchange(ref _readInFlight, 1, 0) != 0)
+            return;
 
+        try
+        {
+            HardwareTemperatureReadings? readings = null;
+            await _sensorLock.WaitAsync();
+            try
+            {
+                readings = await Task.Run(() => HardwareTemperatureReader.Read(_computer));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error($"Sensor read failed: {ex.Message}");
+            }
+            finally
+            {
+                _sensorLock.Release();
+            }
+
+            if (readings != null && !_disposed)
+                ApplyReadings(readings);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _readInFlight, 0);
+        }
+    }
+
+    private void ApplyReadings(HardwareTemperatureReadings readings)
+    {
+        var presentation = TrayIconPresentation.Resolve(_settings, readings.Cpu, readings.Gpu);
         ApplyIconSlot(_cpuIcon, presentation.Primary, ref _lastCpuStr, ref _lastCpuRenderColor);
         ApplyIconSlot(_gpuIcon, presentation.Secondary, ref _lastGpuStr, ref _lastGpuRenderColor);
     }
@@ -163,11 +218,23 @@ public class TrayApp : ApplicationContext
 
     private void ExitApp()
     {
+        _disposed = true;
         _timer.Stop();
         _timer.Dispose();
-        _computer.Close();
+
+        _sensorLock.Wait();
+        try
+        {
+            _computer.Close();
+        }
+        finally
+        {
+            _sensorLock.Release();
+        }
+
         _cpuIcon.Visible = false;
         _gpuIcon.Visible = false;
+        _sensorLock.Dispose();
         Application.Exit();
     }
 }

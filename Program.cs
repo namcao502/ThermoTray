@@ -10,6 +10,12 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) =>
+            AppLogger.Error($"Unhandled UI thread exception: {e.Exception}");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            AppLogger.Error($"Unhandled exception (terminating={e.IsTerminating}): {e.ExceptionObject}");
+
         using (var mutex = new Mutex(true, "Global\\TempOverlay_SingleInstance", out bool createdNew))
         {
             if (!createdNew) return;
@@ -61,8 +67,9 @@ static class Program
             }
             return false;
         }
-        catch
+        catch (Exception ex)
         {
+            AppLogger.Error($"Driver probe failed: {ex.Message}");
             return false;
         }
     }
