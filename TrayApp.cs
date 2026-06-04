@@ -166,8 +166,12 @@ public class TrayApp : ApplicationContext
     [DllImport("user32.dll")]
     private static extern bool DestroyIcon(IntPtr handle);
 
-    private const int IconSize = 32;
-    private const float IconPadding = 1f;
+    // Supersampled source canvas. Windows downscales the HICON we hand it to the
+    // tray's DPI-dependent size (16px @100%, 24 @150%, 32 @200%, 48 @300%...), so a
+    // 64px source stays sharp up to 400% DPI instead of being upscaled and blurred.
+    // Padding is kept proportional (2/64 == old 1/32) so the rendered look is identical.
+    private const int IconSize = 64;
+    private const float IconPadding = 2f;
     private const float IconSourceFontSize = 48f;
 
     internal static Icon DrawIcon(string value, Color valueColor)
@@ -199,6 +203,9 @@ public class TrayApp : ApplicationContext
             return;
 
         float targetSize = IconSize - (IconPadding * 2f);
+        // Scale X and Y independently so the digits fill the whole square icon for
+        // maximum legibility at the tiny 16x16 tray size (user preference). This
+        // distorts the glyph aspect ratio, which is an accepted trade-off here.
         float scaleX = targetSize / bounds.Width;
         float scaleY = targetSize / bounds.Height;
 
