@@ -15,6 +15,14 @@ internal static class DiagnosticsService
             SettingsPath: AppPaths.SettingsPath,
             LogPath: AppPaths.LogPath,
             PawnIoDetected: readings.Cpu.HasValue || readings.Gpu.HasValue || readings.HardwareLines.Count > 0,
+            CpuTempC: readings.Cpu,
+            GpuTempC: readings.Gpu,
+            CpuLoadPercent: readings.CpuLoadPercent,
+            GpuLoadPercent: readings.GpuLoadPercent,
+            CpuPowerWatts: readings.CpuPowerWatts,
+            GpuPowerWatts: readings.GpuPowerWatts,
+            MemoryUsedGb: readings.MemoryUsedGb,
+            MemoryTotalGb: readings.MemoryTotalGb,
             HardwareLines: readings.HardwareLines.Count > 0 ? readings.HardwareLines : ["No readable temperature sensors."]);
     }
 }

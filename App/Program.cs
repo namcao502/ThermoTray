@@ -27,7 +27,7 @@ static class Program
     {
         while (true)
         {
-            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
+            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true };
             computer.Open();
 
             if (IsDriverInstalled(computer))

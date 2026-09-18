@@ -14,16 +14,29 @@ public class DiagnosticsFormTests
                 SettingsPath: "settings.json",
                 LogPath: "app.log",
                 PawnIoDetected: true,
+                CpuTempC: 75f,
+                GpuTempC: 62f,
+                CpuLoadPercent: 42f,
+                GpuLoadPercent: 15f,
+                CpuPowerWatts: 35.2f,
+                GpuPowerWatts: 12.1f,
+                MemoryUsedGb: 12.3f,
+                MemoryTotalGb: 32f,
                 HardwareLines: ["CPU: Package = 75 C", "GPU: Core = 62 C"]);
 
-            using var form = new DiagnosticsForm(snapshot);
+            using var form = new DiagnosticsForm(snapshot, refreshAsync: () => Task.FromResult<DiagnosticsSnapshot?>(null));
 
-            var text = FindControls<TextBox>(form).Single().Text;
+            var textBoxes = FindControls<TextBox>(form).ToList();
+            var informationText = textBoxes.Single(tb => tb.Name == "InformationTextBox").Text;
+            var sensorsText = textBoxes.Single(tb => tb.Name == "SensorsTextBox").Text;
 
-            Assert.Contains("1.2.3", text);
-            Assert.Contains("settings.json", text);
-            Assert.Contains("PawnIO: detected", text);
-            Assert.Contains("CPU: Package = 75 C", text);
+            Assert.Contains("1.2.3", informationText);
+            Assert.Contains("settings.json", informationText);
+            Assert.Contains("PawnIO: detected", informationText);
+            Assert.Contains("CPU Usage: 42 %", informationText);
+            Assert.Contains("CPU Power: 35.2 W", informationText);
+            Assert.Contains("RAM: 12.3 / 32.0 GB (38%)", informationText);
+            Assert.Contains("CPU: Package = 75 C", sensorsText);
         });
     }
 

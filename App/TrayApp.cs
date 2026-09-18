@@ -74,24 +74,30 @@ public class TrayApp : ApplicationContext
 
     private async void OpenDiagnostics()
     {
-        DiagnosticsSnapshot? snapshot = null;
+        var snapshot = await CaptureDiagnosticsSnapshotAsync();
+        if (_disposed || snapshot == null) return;
+        using var form = new DiagnosticsForm(snapshot, CaptureDiagnosticsSnapshotAsync);
+        form.ShowDialog();
+    }
+
+    private async Task<DiagnosticsSnapshot?> CaptureDiagnosticsSnapshotAsync()
+    {
+        if (_disposed) return null;
+
         await _sensorLock.WaitAsync();
         try
         {
-            snapshot = await Task.Run(() => DiagnosticsService.Capture(_computer));
+            return await Task.Run(() => DiagnosticsService.Capture(_computer));
         }
         catch (Exception ex)
         {
             AppLogger.Error($"Diagnostics capture failed: {ex.Message}");
+            return null;
         }
         finally
         {
             _sensorLock.Release();
         }
-
-        if (_disposed || snapshot == null) return;
-        using var form = new DiagnosticsForm(snapshot);
-        form.ShowDialog();
     }
 
     private async Task OnTickAsync()
