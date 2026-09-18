@@ -9,14 +9,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 dotnet run --project TrayTemps.csproj
 
 # Build
-dotnet build TrayTemps.sln
+dotnet build TrayTemps.slnx
 
 # Test (full suite)
-dotnet test TrayTemps.sln
+dotnet test TrayTemps.slnx
 
 # Run a single test class or method
-dotnet test TrayTemps.sln --filter "FullyQualifiedName~TrayIconPresentationTests"
-dotnet test TrayTemps.sln --filter "FullyQualifiedName=TrayTemps.Tests.AppSettingsTests.Load_returns_defaults_when_no_file"
+dotnet test TrayTemps.slnx --filter "FullyQualifiedName~TrayIconPresentationTests"
+dotnet test TrayTemps.slnx --filter "FullyQualifiedName=TrayTemps.Tests.AppSettingsTests.Load_returns_defaults_when_no_file"
 
 # Publish single-file exe
 dotnet publish TrayTemps.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
@@ -37,6 +37,17 @@ taskkill /IM TrayTemps.exe /F
 The app has a UAC manifest (`app.manifest`) requiring admin elevation - always run as Administrator.
 
 ## Architecture
+
+**File layout** - production code under `TrayTemps.csproj` is grouped by domain, not flat:
+- `App/` - `Program.cs`, `TrayApp.cs`
+- `Hardware/` - `HardwareTemperatureReader.cs`
+- `TrayIcon/` - `TrayIconPresentation.cs`, `TrayIconModes.cs`, `TemperatureColorScale.cs`
+- `Settings/` - `AppSettings.cs`, `SettingsForm.cs`, `StyledDropDown.cs`, `TemperatureInput.cs`
+- `Diagnostics/` - `DiagnosticsService.cs`, `DiagnosticsSnapshot.cs`, `DiagnosticsForm.cs`
+- `Startup/` - `StartupService.cs`, `PawnIoInstaller.cs`, `DriverMissingDialog.cs`
+- `Core/` - `AppPaths.cs`, `AppLogger.cs`, `AppIcon.cs`, `AppFonts.cs`, `SettingsLayout.cs`
+
+All files share a single flat `namespace TrayTemps;` - folders are for navigation only. `tests/TrayTemps.Tests/` mirrors the same folder names.
 
 **Entry point** - `Program.cs`: wires `Application.ThreadException` and `AppDomain.UnhandledException` to `AppLogger.Error` (full `Exception.ToString()` including stack) before doing anything else - any uncaught fault from a timer tick, `NotifyIcon` handler, or background task lands in `app.log` instead of vanishing. Then acquires a global single-instance mutex (`Global\TrayTemps_SingleInstance`); a second launch returns immediately. Then runs a driver-check loop: opens a LibreHardwareMonitor `Computer`, probes any temperature sensor for a value, and starts `TrayApp` if found. The probe's catch logs the exception (so a transient failure no longer looks like "PawnIO missing"). If not, closes the `Computer`, shows `DriverMissingDialog`, and on `Recheck` loops back to re-probe in-process (no restart needed after a successful PawnIO install).
 

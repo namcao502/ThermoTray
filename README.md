@@ -63,21 +63,21 @@ Logs are written to `%AppData%\TrayTemps\logs\app.log`.
 
 | File | Purpose |
 |------|---------|
-| `Program.cs` | Entry point; checks PawnIO driver and starts the tray app |
-| `DriverMissingDialog.cs` | Driver-required dialog; starts PawnIO install, fallback website, and auto re-check flow |
-| `PawnIoInstaller.cs` | Downloads the pinned PawnIO installer, verifies SHA256 and signer thumbprint, and runs it |
-| `TrayApp.cs` | `TrayApp`; tray icons, 1s refresh timer, sensor reading |
-| `DiagnosticsForm.cs` | Diagnostics window for sensor, path, version, and PawnIO status |
-| `HardwareTemperatureReader.cs` | Shared temperature sensor traversal for tray and diagnostics |
-| `TrayIconPresentation.cs` | Maps CPU/GPU readings and display mode to tray icon slots |
-| `SettingsForm.cs` | Settings GUI; color pickers, startup toggle, live icon preview |
-| `SettingsLayout.cs` | Shared dark-theme palette and WinForms control factories used by `SettingsForm` |
-| `StartupService.cs` | `schtasks` wrapper for "Start with Windows"; returns success/error for inline reporting |
-| `AppSettings.cs` | JSON settings persistence to `%AppData%\TrayTemps\` |
-| `AppLogger.cs` | App log writer |
-| `TemperatureColorScale.cs` | Maps temperatures to configured normal, warning, and danger colors |
-| `AppFonts.cs` | Shared iOS-like font stack resolver |
-| `AppIcon.cs` | Generates the thermometer app icon at runtime via GDI+ |
+| `App/Program.cs` | Entry point; checks PawnIO driver and starts the tray app |
+| `Startup/DriverMissingDialog.cs` | Driver-required dialog; starts PawnIO install, fallback website, and auto re-check flow |
+| `Startup/PawnIoInstaller.cs` | Downloads the pinned PawnIO installer, verifies SHA256 and signer thumbprint, and runs it |
+| `App/TrayApp.cs` | `TrayApp`; tray icons, 1s refresh timer, sensor reading |
+| `Diagnostics/DiagnosticsForm.cs` | Diagnostics window for sensor, path, version, and PawnIO status |
+| `Hardware/HardwareTemperatureReader.cs` | Shared temperature sensor traversal for tray and diagnostics |
+| `TrayIcon/TrayIconPresentation.cs` | Maps CPU/GPU readings and display mode to tray icon slots |
+| `Settings/SettingsForm.cs` | Settings GUI; color pickers, startup toggle, live icon preview |
+| `Core/SettingsLayout.cs` | Shared dark-theme palette and WinForms control factories used by `SettingsForm` |
+| `Startup/StartupService.cs` | `schtasks` wrapper for "Start with Windows"; returns success/error for inline reporting |
+| `Settings/AppSettings.cs` | JSON settings persistence to `%AppData%\TrayTemps\` |
+| `Core/AppLogger.cs` | App log writer |
+| `TrayIcon/TemperatureColorScale.cs` | Maps temperatures to configured normal, warning, and danger colors |
+| `Core/AppFonts.cs` | Shared iOS-like font stack resolver |
+| `Core/AppIcon.cs` | Generates the thermometer app icon at runtime via GDI+ |
 | `app.ico` | Embedded application icon |
 | `app.manifest` | UAC manifest requesting `requireAdministrator` |
 
@@ -88,10 +88,10 @@ Logs are written to `%AppData%\TrayTemps\logs\app.log`.
 dotnet run --project TrayTemps.csproj
 
 # Build the solution
-dotnet build TrayTemps.sln
+dotnet build TrayTemps.slnx
 
 # Run tests
-dotnet test TrayTemps.sln
+dotnet test TrayTemps.slnx
 
 # Release single-file exe
 dotnet publish TrayTemps.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
