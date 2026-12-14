@@ -82,7 +82,9 @@
         Set-Content $elevated $lines -Encoding Ascii
 
         Write-Host 'Installing (accept the administrator prompt)...'
-        $proc = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$elevated`"", "`"$temp\unzipped`"", $version
+        # Not -Wait: it also waits for descendants, and the elevated step leaves TrayTemps running.
+        $proc = Start-Process powershell.exe -Verb RunAs -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$elevated`"", "`"$temp\unzipped`"", $version
+        $proc.WaitForExit()
         if ($proc.ExitCode -ne 0) { throw "The install step failed (exit code $($proc.ExitCode)). TrayTemps was not fully installed." }
 
         Write-Host "TrayTemps $version installed to $env:ProgramFiles\TrayTemps."
