@@ -1,0 +1,34 @@
+import { Theme } from "theme.slint";
+
+export component Card inherits Rectangle {
+    background: Theme.input;
+    border-radius: Theme.card-radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    @children
+}
+
+export component CardButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    callback clicked;
+
+    background: touch.pressed ? Theme.accent : (touch.has-hover ? (root.primary ? Theme.accent-hover : Theme.input-hover) : (root.primary ? Theme.accent : Theme.input));
+    border-radius: Theme.control-radius;
+    border-width: root.primary ? 0px : 1px;
+    border-color: Theme.border;
+
+    Text {
+        text: root.text;
+        color: root.primary ? white : Theme.text;
+        font-family: Theme.font-family;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

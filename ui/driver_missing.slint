@@ -1,0 +1,70 @@
+import { Theme } from "theme.slint";
+import { CardButton } from "controls.slint";
+
+export component DriverMissingWindow inherits Window {
+    title: "TrayTemps - Driver Required";
+    background: Theme.background;
+    width: 400px;
+    height: 190px;
+
+    in property <string> message: "PawnIO driver is not installed.\nInstall PawnIO to enable hardware\ntemperature reading.";
+    in property <string> install-label: "Install PawnIO";
+    in property <bool> busy: false;
+    in property <bool> show-fallback: false;
+
+    callback install-clicked;
+    callback fallback-clicked;
+    callback close-clicked;
+
+    Text {
+        x: 18px;
+        y: 18px;
+        text: "!";
+        color: #ffc800;
+        font-family: Theme.font-family;
+        font-size: 32px;
+        font-weight: 700;
+    }
+
+    Text {
+        x: 64px;
+        y: 20px;
+        width: 310px;
+        height: 100px;
+        text: root.message;
+        color: Theme.text;
+        font-family: Theme.font-family;
+        font-size: 13px;
+        wrap: word-wrap;
+        vertical-alignment: top;
+    }
+
+    HorizontalLayout {
+        x: 16px;
+        y: 144px;
+        width: parent.width - 32px;
+        height: 30px;
+        spacing: 12px;
+
+        CardButton {
+            primary: true;
+            text: root.install-label;
+            opacity: root.busy ? 0.5 : 1.0;
+            clicked => {
+                if (!root.busy) {
+                    root.install-clicked();
+                }
+            }
+        }
+
+        if root.show-fallback: CardButton {
+            text: "Open Website";
+            clicked => { root.fallback-clicked(); }
+        }
+
+        CardButton {
+            text: "Close";
+            clicked => { root.close-clicked(); }
+        }
+    }
+}

@@ -1,0 +1,70 @@
+import { Theme } from "theme.slint";
+import { Card, CardButton } from "controls.slint";
+
+component TextCard inherits Card {
+    in property <string> title;
+    in property <string> body;
+
+    Text {
+        x: 14px;
+        y: 10px;
+        text: root.title.to-uppercase();
+        color: Theme.muted;
+        font-family: Theme.font-family;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    Flickable {
+        x: 12px;
+        y: 28px;
+        width: parent.width - 24px;
+        height: parent.height - 36px;
+        content-height: max(self.height, body-input.preferred-height);
+
+        // Read-only TextInput keeps selection/copy; refreshes only assign on a changed string.
+        body-input := TextInput {
+            width: parent.width;
+            text: root.body;
+            read-only: true;
+            wrap: word-wrap;
+            color: Theme.text;
+            font-family: Theme.font-family;
+            font-size: 12px;
+        }
+    }
+}
+
+export component DiagnosticsWindow inherits Window {
+    title: "TrayTemps Diagnostics";
+    background: Theme.background;
+    preferred-width: 520px;
+    preferred-height: 560px;
+    min-width: 520px;
+    max-width: 520px;
+    min-height: 560px;
+    max-height: 560px;
+
+    in property <string> information-text;
+    in property <string> sensors-text;
+    callback close-clicked();
+
+    TextCard {
+        x: 16px; y: 16px; width: 488px; height: 236px;
+        title: "Information";
+        body: root.information-text;
+    }
+
+    TextCard {
+        x: 16px; y: 264px; width: 488px; height: 236px;
+        title: "Sensors";
+        body: root.sensors-text;
+    }
+
+    CardButton {
+        x: 392px; y: 512px; width: 112px; height: 32px;
+        primary: true;
+        text: "Close";
+        clicked => { root.close-clicked(); }
+    }
+}

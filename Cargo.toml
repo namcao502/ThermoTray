@@ -1,0 +1,53 @@
+[package]
+name = "traytemps"
+version = "2.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "traytemps"
+path = "src/lib.rs"
+
+[[bin]]
+name = "TrayTemps"
+path = "src/main.rs"
+# Test harness would embed the admin manifest and refuse to run non-elevated.
+test = false
+
+[dependencies]
+ab_glyph = "0.2.33"
+nvml-wrapper = "0.13.0"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "raw-window-handle-06", "software-renderer-systemfonts"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+tray-icon = "0.28"
+sha2 = "0.10"
+ureq = "3.6"
+
+[dependencies.windows]
+version = "0.101.0"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+embed-resource = "3.0.12"
+slint-build = "1.19"
+
+[profile.release]
+lto = true
+opt-level = "z"
+strip = true
+panic = "unwind"
+codegen-units = 1
+
