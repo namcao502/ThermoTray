@@ -59,7 +59,7 @@ pub fn install_pawnio() -> PawnIoInstallResult {
 }
 
 fn try_install() -> Result<i32, String> {
-    let directory = std::env::temp_dir().join("TrayTemps");
+    let directory = std::env::temp_dir().join("ThermoTray");
     std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
     let path = directory.join("PawnIO_setup.exe");
 
@@ -83,7 +83,7 @@ fn try_install() -> Result<i32, String> {
 fn download(url: &str) -> Result<Vec<u8>, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(120)))
-        .user_agent("TrayTemps")
+        .user_agent("ThermoTray")
         .build()
         .into();
     let mut response = agent.get(url).call().map_err(|e| e.to_string())?;

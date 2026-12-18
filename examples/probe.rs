@@ -1,6 +1,6 @@
 use std::thread::sleep;
 use std::time::Duration;
-use traytemps::hardware::SensorReader;
+use thermotray::hardware::SensorReader;
 
 fn main() {
     let mut reader = SensorReader::open();

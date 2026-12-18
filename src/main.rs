@@ -1,9 +1,9 @@
 #![windows_subsystem = "windows"]
 
-use traytemps::app::TrayApp;
-use traytemps::common::logger;
-use traytemps::hardware::SensorReader;
-use traytemps::startup::driver_missing;
+use thermotray::app::TrayApp;
+use thermotray::common::{logger, paths};
+use thermotray::hardware::SensorReader;
+use thermotray::startup::driver_missing;
 use windows::core::w;
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
 use windows::Win32::System::Threading::CreateMutexW;
@@ -11,9 +11,8 @@ use windows::Win32::System::Threading::CreateMutexW;
 fn main() {
     install_panic_hook();
 
-    // Same name as the C# build, so the two versions never run side by side.
     // SAFETY: the name is a static NUL-terminated wide string; no security attributes.
-    let mutex = unsafe { CreateMutexW(None, false, w!("Global\\TrayTemps_SingleInstance")) };
+    let mutex = unsafe { CreateMutexW(None, false, w!("Global\\ThermoTray_SingleInstance")) };
     // SAFETY: GetLastError has no preconditions; it still holds CreateMutexW's code.
     let already_running = unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
     let _mutex = match mutex {
@@ -25,7 +24,14 @@ fn main() {
         }
     };
 
-    logger::info("TrayTemps started.");
+    // Before the first log line: the logger creates the new data folder, which would block the move.
+    let migrated = paths::migrate_legacy_data_dir();
+    logger::info("ThermoTray started.");
+    match migrated {
+        Ok(true) => logger::info("Moved settings and logs from the legacy TrayTemps folder."),
+        Ok(false) => {}
+        Err(e) => logger::error(&format!("Could not move the legacy TrayTemps folder: {e}")),
+    }
 
     // Selecting the platform first creates the event-loop proxy that TrayApp::start posts to.
     if let Err(e) = slint::BackendSelector::new().backend_name("winit".into()).select() {

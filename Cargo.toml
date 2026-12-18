@@ -1,15 +1,15 @@
 [package]
-name = "traytemps"
+name = "thermotray"
 version = "2.0.0"
 edition = "2021"
 publish = false
 
 [lib]
-name = "traytemps"
+name = "thermotray"
 path = "src/lib.rs"
 
 [[bin]]
-name = "TrayTemps"
+name = "ThermoTray"
 path = "src/main.rs"
 # Test harness would embed the admin manifest and refuse to run non-elevated.
 test = false

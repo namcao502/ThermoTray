@@ -4860,7 +4860,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "traytemps"
+name = "thermotray"
 version = "2.0.0"
 dependencies = [
  "ab_glyph",

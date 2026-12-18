@@ -85,7 +85,7 @@ mod tests {
 
     fn temp_file(name: &str) -> PathBuf {
         let dir = std::env::temp_dir()
-            .join("TrayTempsTests")
+            .join("ThermoTrayTests")
             .join(format!("{}-{}-{name}", std::process::id(), line!()));
         let _ = std::fs::remove_dir_all(&dir);
         dir.join("settings.json")

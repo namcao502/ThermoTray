@@ -4,7 +4,7 @@ use windows::core::{w, HSTRING, PCWSTR};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-pub const LATEST_RELEASE_URL: &str = "https://github.com/namcao502/TrayTemps/releases/latest";
+pub const LATEST_RELEASE_URL: &str = "https://github.com/namcao502/ThermoTray/releases/latest";
 
 const TAG_SEGMENT: &str = "/tag/";
 
@@ -43,7 +43,7 @@ pub fn fetch_latest_version() -> Result<(u64, u64, u64), String> {
         .max_redirects(0)
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs(10)))
-        .user_agent("TrayTemps-UpdateCheck")
+        .user_agent("ThermoTray-UpdateCheck")
         .build()
         .into();
     let response = agent.head(LATEST_RELEASE_URL).call().map_err(|e| e.to_string())?;
@@ -73,13 +73,13 @@ mod tests {
 
     #[test]
     fn parse_release_version_from_tag_redirect() {
-        let v = parse_release_version(Some("https://github.com/namcao502/TrayTemps/releases/tag/v1.2.3"));
+        let v = parse_release_version(Some("https://github.com/namcao502/ThermoTray/releases/tag/v1.2.3"));
         assert_eq!(v, Some((1, 2, 3)));
     }
 
     #[test]
     fn parse_release_version_without_v_prefix() {
-        let v = parse_release_version(Some("https://github.com/namcao502/TrayTemps/releases/tag/2.0"));
+        let v = parse_release_version(Some("https://github.com/namcao502/ThermoTray/releases/tag/2.0"));
         assert_eq!(v, Some((2, 0, 0)));
     }
 
@@ -87,8 +87,8 @@ mod tests {
     fn parse_release_version_none_without_tag() {
         assert_eq!(parse_release_version(None), None);
         assert_eq!(parse_release_version(Some("")), None);
-        assert_eq!(parse_release_version(Some("https://github.com/namcao502/TrayTemps/releases")), None);
-        assert_eq!(parse_release_version(Some("https://github.com/namcao502/TrayTemps/releases/tag/nightly")), None);
+        assert_eq!(parse_release_version(Some("https://github.com/namcao502/ThermoTray/releases")), None);
+        assert_eq!(parse_release_version(Some("https://github.com/namcao502/ThermoTray/releases/tag/nightly")), None);
     }
 
     #[test]

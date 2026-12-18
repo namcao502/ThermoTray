@@ -2,7 +2,7 @@ use crate::common::logger;
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 
-const TASK_NAME: &str = "TrayTemps";
+const TASK_NAME: &str = "ThermoTray";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub trait StartupControl {

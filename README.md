@@ -1,4 +1,4 @@
-# TrayTemps
+# ThermoTray
 
 A lightweight Windows system tray app that displays CPU and GPU temperatures as live tray icons.
 
@@ -22,13 +22,15 @@ Use **Diagnostics** from the tray menu to inspect detected sensors, settings pat
 
 In PowerShell:
 ```powershell
-irm https://github.com/namcao502/TrayTemps/releases/latest/download/install.ps1 | iex
+irm https://github.com/namcao502/ThermoTray/releases/latest/download/install.ps1 | iex
 ```
-Installs to `%ProgramFiles%\TrayTemps` after one UAC prompt, adds TrayTemps to "Apps & features", and starts it. The zip's SHA256 is checked first; a mismatch installs nothing.
+Installs to `%ProgramFiles%\ThermoTray` after one UAC prompt, adds ThermoTray to "Apps & features" and the Start Menu, and starts it. The zip's SHA256 is checked first; a mismatch installs nothing.
+
+ThermoTray was called TrayTemps before. The installer removes a TrayTemps install and keeps its "Start with Windows" task; the first start moves `%AppData%\TrayTemps` to `%AppData%\ThermoTray`.
 
 **Update:** right-click the tray icon > **Check for updates**, or run the install command again (it stops the running copy and re-points the "Start with Windows" task).
 
-**Uninstall:** "Apps & features" > TrayTemps, or `%ProgramFiles%\TrayTemps\uninstall.ps1`. Settings and logs in `%AppData%\TrayTemps` are kept; PawnIO has its own uninstall entry.
+**Uninstall:** "Apps & features" > ThermoTray, or `%ProgramFiles%\ThermoTray\uninstall.ps1`. Settings and logs in `%AppData%\ThermoTray` are kept; PawnIO has its own uninstall entry.
 
 ## Release
 
@@ -37,19 +39,19 @@ Push a tag such as `v2.0.0`:
 git tag v2.0.0
 git push origin v2.0.0
 ```
-The `release` workflow runs `cargo test --lib --locked`, stamps the tag version into `Cargo.toml`, builds the release exe, and creates a GitHub release with `install.ps1`, `TrayTemps-win-x64.zip` and `SHA256SUMS.txt`.
+The `release` workflow runs `cargo test --lib --locked`, stamps the tag version into `Cargo.toml`, builds the release exe, and creates a GitHub release with `install.ps1`, `ThermoTray-win-x64.zip` and `SHA256SUMS.txt`.
 
 ## Build from source
 
 Needs the stable Rust toolchain on Windows.
 ```powershell
-cargo build --release          # target/release/TrayTemps.exe
+cargo build --release          # target/release/ThermoTray.exe
 cargo test --lib               # unit tests (the bin has test = false, see below)
 cargo test --lib <name>        # a single test
 cargo run --release --example probe   # prints raw sensor readings; use an Administrator terminal
 ```
 If PawnIO is missing, the app offers to install it and re-checks the driver automatically.
-Exit TrayTemps (tray menu > Exit, or `Stop-Process -Id <pid>`) before building: the running exe is locked.
+Exit ThermoTray (tray menu > Exit, or `Stop-Process -Id <pid>`) before building: the running exe is locked.
 The exe embeds an admin manifest, so test binaries built from `src/main.rs` would refuse to start non-elevated; the bin target sets `test = false` and tests live in the library.
 
 ## Known limits
@@ -63,12 +65,12 @@ Right-click the tray icon and check **Start with Windows**. This registers a Tas
 
 To register manually:
 ```powershell
-schtasks /create /tn "TrayTemps" /tr "`"<path-to-exe>`"" /sc onlogon /rl highest /f
+schtasks /create /tn "ThermoTray" /tr "`"<path-to-exe>`"" /sc onlogon /rl highest /f
 ```
 
 To remove:
 ```powershell
-schtasks /delete /tn "TrayTemps" /f
+schtasks /delete /tn "ThermoTray" /f
 ```
 
 ## Options
@@ -82,8 +84,8 @@ There is no Settings window. Two options live in the tray right-click menu:
 
 Fixed values: icon colors are CPU blue, GPU green, orange warning and red danger; the icon blends toward orange above 75 C and turns red at 90 C.
 
-Choices are saved to `%AppData%\TrayTemps\settings.json`.
-Logs are written to `%AppData%\TrayTemps\logs\app.log`.
+Choices are saved to `%AppData%\ThermoTray\settings.json`.
+Logs are written to `%AppData%\ThermoTray\logs\app.log`.
 
 ## Architecture
 
@@ -97,7 +99,7 @@ Logs are written to `%AppData%\TrayTemps\logs\app.log`.
 | `src/diagnostics/` | Diagnostics snapshot formatting and live-refreshing window |
 | `src/startup/` | `schtasks` wrapper for "Start with Windows", driver-missing dialog, pinned PawnIO installer |
 | `src/update/` | Latest-release check against GitHub and installer launch |
-| `src/common/` | `%AppData%\TrayTemps` paths and `app.log` logger |
+| `src/common/` | `%AppData%\ThermoTray` paths and `app.log` logger |
 | `ui/*.slint` | Slint UI for Diagnostics and the driver dialog |
 | `resources/` | `app.rc` (icon + manifest), embedded PawnIO modules (`IntelMSR.bin`, `AMDFamily17.bin`) |
 | `examples/probe.rs` | Console sensor probe |

@@ -37,7 +37,7 @@ mod tests {
 
     #[test]
     fn logger_write_to_appends_timestamped_line() {
-        let dir = std::env::temp_dir().join("TrayTempsTests").join(format!("logger-{}", std::process::id()));
+        let dir = std::env::temp_dir().join("ThermoTrayTests").join(format!("logger-{}", std::process::id()));
         let path = dir.join("app.log");
         write_to(&path, "INFO", "hello");
         let log = fs::read_to_string(&path).unwrap();

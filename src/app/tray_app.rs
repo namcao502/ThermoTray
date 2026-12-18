@@ -223,11 +223,11 @@ fn report_update_result(result: Result<(u64, u64, u64), String>) -> Result<(), S
     let current = update_checker::current_version();
     let current_text = format_version(current);
     if !update_checker::is_newer_release(latest, current) {
-        message_box(&format!("TrayTemps {current_text} is up to date."), MB_OK | MB_ICONINFORMATION);
+        message_box(&format!("ThermoTray {current_text} is up to date."), MB_OK | MB_ICONINFORMATION);
         return Ok(());
     }
     let prompt = format!(
-        "TrayTemps {} is available (you have {current_text}). Install it now?",
+        "ThermoTray {} is available (you have {current_text}). Install it now?",
         format_version(latest)
     );
     if message_box(&prompt, MB_YESNO | MB_ICONQUESTION) == IDYES {

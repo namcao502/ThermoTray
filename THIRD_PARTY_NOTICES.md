@@ -1,12 +1,12 @@
 # Third-party notices
 
-TrayTemps is built from the components below. Each keeps its own license.
+ThermoTray is built from the components below. Each keeps its own license.
 
 ## PawnIO and PawnIO.Modules
 
 - `IntelMSR.bin` and `AMDFamily17.bin` come from PawnIO.Modules 0.2.12 by namazso, licensed under LGPL-2.1-or-later. They are embedded unmodified; the license text ships as `COPYING` next to the exe.
 - Source and signed release: https://github.com/namazso/PawnIO.Modules (tag 0.2.12)
-- The PawnIO driver and `PawnIOLib.dll` are not bundled. TrayTemps downloads the official installer from https://github.com/namazso/PawnIO.Setup after checking its SHA256 and signature.
+- The PawnIO driver and `PawnIOLib.dll` are not bundled. ThermoTray downloads the official installer from https://github.com/namazso/PawnIO.Setup after checking its SHA256 and signature.
 
 ## Slint
 
